@@ -14,7 +14,7 @@ public:
 	void launch();
 
 private:
-	std::generator<std::filesystem::path> findJavaCandidates();
+	std::generator<std::filesystem::path> findJavaCandidates(Architecture::Value hostArch);
 
 	bool attemptLaunch(const std::filesystem::path& path);
 

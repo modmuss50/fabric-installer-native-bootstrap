@@ -31,7 +31,7 @@ list(REMOVE_ITEM bootstrap_sources "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 
 add_library(bootstrap-core STATIC ${bootstrap_sources})
 target_include_directories(bootstrap-core PUBLIC src)
-target_link_libraries(bootstrap-core PRIVATE comctl32 userenv winhttp)
+target_link_libraries(bootstrap-core PRIVATE bcrypt comctl32 userenv winhttp)
 
 add_executable(${PROJECT_NAME} WIN32
     src/main.cpp

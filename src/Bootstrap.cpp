@@ -1,7 +1,9 @@
 #include "Bootstrap.h"
 #include "ErrorDialog.h"
+#include "JdkDownloader.h"
 
 #include <array>
+#include <exception>
 #include <format>
 #include <ranges>
 #include <span>
@@ -43,19 +45,31 @@ namespace {
 Bootstrap::Bootstrap(ISystemHelper& systemHelper, Logger& logger) : systemHelper(systemHelper), logger(logger) {}
 
 void Bootstrap::launch() {
-	for (const auto& candidate : findJavaCandidates()) {
+	const auto hostArch{systemHelper.getHostArchitecture()};
+	logger.log(L"Host architecture: " + Architecture::AsString(hostArch));
+
+	for (const auto& candidate : findJavaCandidates(hostArch)) {
 		if (attemptLaunch(candidate)) {
 			return;
 		}
 	}
 
+	if (const auto localAppData{systemHelper.getEnvVar(L"LOCALAPPDATA")}; localAppData && !localAppData->empty()) {
+		try {
+			(void)JdkDownloader::download(std::filesystem::path{*localAppData} / L".fabric-installer", hostArch, logger);
+			return;
+		} catch (const std::exception& error) {
+			logger.log(L"Could not download the JDK:");
+			logger.log(error.what());
+		}
+	} else {
+		logger.log(L"LOCALAPPDATA is unavailable. Skipping the JDK download.");
+	}
+
 	showErrorMessage();
 }
 
-std::generator<std::filesystem::path> Bootstrap::findJavaCandidates() {
-	const Architecture::Value hostArch = systemHelper.getHostArchitecture();
-	logger.log(L"Host architecture: " + Architecture::AsString(hostArch));
-
+std::generator<std::filesystem::path> Bootstrap::findJavaCandidates(Architecture::Value hostArch) {
 	std::filesystem::path installPath;
 	if (auto minecraftLauncherPath = systemHelper.getRegValue(HKEY_CURRENT_USER, MC_LAUNCH_REG_PATH, MC_LAUNCH_REG_KEY); minecraftLauncherPath) {
 		// This is weird, on my tests machine the reg key value is just "C:\Program Files (x86)\"
